@@ -1,0 +1,27 @@
+        <button class="sidebar-overlay" id="sidebarOverlay" type="button" tabindex="-1" aria-hidden="true"></button>
+        <aside class="sidebar" id="sidebar" aria-label="Menu công cụ" data-l10n-aria-label="app.sidebar">
+            <div class="brand-row">
+                <a class="brand" href="/" aria-label="Trang chủ Tool Etsy" data-l10n-aria-label="app.home">
+                    <span class="brand-mark" aria-hidden="true">E</span><strong>Tool Etsy</strong>
+                </a>
+                <button class="ui-button ui-icon-button sidebar-close" id="sidebarClose" type="button" title="Đóng menu" data-l10n-title="app.closeMenu" aria-label="Đóng menu" data-l10n-aria-label="app.closeMenu">
+                    <svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+                </button>
+            </div>
+            <nav class="sidebar-nav" aria-label="Điều hướng chính" data-l10n-aria-label="app.navigation">
+                <p class="nav-label" data-l10n="app.tools">Công cụ</p>
+                <a class="nav-item" href="/"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#camera"></use></svg><span data-l10n="nav.capture">Chụp hình</span></a>
+                <a class="nav-item" href="/ssn-lookup"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg><span data-l10n="nav.lookup">Tra cứu SSN</span></a>
+                <p class="nav-label" data-admin-only hidden data-l10n="app.operations">Vận hành</p>
+                <a class="nav-item" href="/customers" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#users-round"></use></svg><span data-l10n="nav.customers">Khách hàng</span></a>
+                <a class="nav-item" href="/transactions" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#arrow-down-to-line"></use></svg><span data-l10n="nav.transactions">Giao dịch</span></a>
+                <a class="nav-item" href="/admin" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#settings"></use></svg><span data-l10n="nav.admin">Quản trị</span></a>
+            </nav>
+            <div class="sidebar-user">
+                <span class="user-avatar" data-user-initial aria-hidden="true"></span>
+                <span class="sidebar-identity"><strong data-user-name></strong><small data-user-role></small></span>
+                <button class="ui-button ui-icon-button logout-button" data-logout type="button" title="Đăng xuất" data-l10n-title="app.logout" aria-label="Đăng xuất" data-l10n-aria-label="app.logout">
+                    <svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#log-out"></use></svg>
+                </button>
+            </div>
+        </aside>

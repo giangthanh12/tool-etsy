@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title data-l10n="title.admin">Quản trị | Tool Etsy</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/admin.css">
+    <script src="/i18n-catalog.js" defer></script>
+    <script src="/i18n.js" defer></script>
+    <script src="/ui.js" defer></script>
+    <script src="/session.js" defer></script>
+    <script src="/admin.js" defer></script>
+    <script src="/admin-telegram.js" defer></script>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- workspace-sidebar:start -->
+        <button class="sidebar-overlay" id="sidebarOverlay" type="button" tabindex="-1" aria-hidden="true"></button>
+        <aside class="sidebar" id="sidebar" aria-label="Menu công cụ" data-l10n-aria-label="app.sidebar">
+            <div class="brand-row">
+                <a class="brand" href="/" aria-label="Trang chủ Tool Etsy" data-l10n-aria-label="app.home">
+                    <span class="brand-mark" aria-hidden="true">E</span><strong>Tool Etsy</strong>
+                </a>
+                <button class="ui-button ui-icon-button sidebar-close" id="sidebarClose" type="button" title="Đóng menu" data-l10n-title="app.closeMenu" aria-label="Đóng menu" data-l10n-aria-label="app.closeMenu">
+                    <svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+                </button>
+            </div>
+            <nav class="sidebar-nav" aria-label="Điều hướng chính" data-l10n-aria-label="app.navigation">
+                <p class="nav-label" data-l10n="app.tools">Công cụ</p>
+                <a class="nav-item" href="/"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#camera"></use></svg><span data-l10n="nav.capture">Chụp hình</span></a>
+                <a class="nav-item" href="/ssn-lookup"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg><span data-l10n="nav.lookup">Tra cứu SSN</span></a>
+                <p class="nav-label" data-admin-only hidden data-l10n="app.operations">Vận hành</p>
+                <a class="nav-item" href="/customers" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#users-round"></use></svg><span data-l10n="nav.customers">Khách hàng</span></a>
+                <a class="nav-item" href="/transactions" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#arrow-down-to-line"></use></svg><span data-l10n="nav.transactions">Giao dịch</span></a>
+                <a class="nav-item" href="/admin" aria-current="page" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#settings"></use></svg><span data-l10n="nav.admin">Quản trị</span></a>
+            </nav>
+            <div class="sidebar-user">
+                <span class="user-avatar" data-user-initial aria-hidden="true"></span>
+                <span class="sidebar-identity"><strong data-user-name></strong><small data-user-role></small></span>
+                <button class="ui-button ui-icon-button logout-button" data-logout type="button" title="Đăng xuất" data-l10n-title="app.logout" aria-label="Đăng xuất" data-l10n-aria-label="app.logout">
+                    <svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#log-out"></use></svg>
+                </button>
+            </div>
+        </aside>
+        <!-- workspace-sidebar:end -->
+
+        <main class="main-content">
+            <header class="topbar">
+                <button class="ui-button ui-icon-button menu-button" id="menuButton" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Mở menu" data-l10n-aria-label="app.menu" title="Mở menu" data-l10n-title="app.menu"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#menu"></use></svg></button>
+                <div class="breadcrumb">Tool Etsy</div>
+                <div class="language-slot" data-language-slot></div>
+            </header>
+
+            <div class="page">
+                <div class="page-heading"><h1 data-l10n="nav.admin">Quản trị</h1></div>
+                <div class="ui-tabs" role="tablist" aria-label="Quản trị" data-l10n-aria-label="nav.admin" data-ui-tabs>
+                    <button class="ui-tab" type="button" role="tab" id="accountsTab" aria-selected="true" aria-controls="accountsPanel"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#users-round"></use></svg><span data-l10n="admin.accounts">Tài khoản</span></button>
+                    <button class="ui-tab" type="button" role="tab" id="botTab" aria-selected="false" aria-controls="botPanel" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#settings"></use></svg><span data-l10n="admin.telegramBot">Bot Telegram</span></button>
+                    <button class="ui-tab" type="button" role="tab" id="auditTab" aria-selected="false" aria-controls="auditPanel" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#clipboard-list"></use></svg><span data-l10n="admin.audit">Nhật ký</span></button>
+                </div>
+                <div class="admin-sections">
+                    <section class="panel admin-panel" id="accountsPanel" role="tabpanel" aria-labelledby="accountsTab">
+                        <h2 id="accountTitle" data-l10n="admin.createUser">Tạo tài khoản</h2>
+                        <form class="admin-form" id="createUserForm" method="post" action="/api/admin/users">
+                            <label for="newUsername" data-l10n="login.username">Tên đăng nhập</label>
+                            <input id="newUsername" name="username" minlength="3" maxlength="64" autocomplete="off" required>
+
+                            <label for="newPassword" data-l10n="admin.initialPassword">Mật khẩu ban đầu</label>
+                            <input id="newPassword" name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required>
+
+                            <label for="newRole" data-l10n="admin.role">Vai trò</label>
+                            <select id="newRole" name="role">
+                                <option value="operator" data-l10n="admin.operator">Vận hành</option>
+                                <option value="admin" data-l10n="admin.admin">Quản trị viên</option>
+                            </select>
+
+                            <button class="ui-button ui-primary" id="createUserButton" type="submit"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#user-round-plus"></use></svg><span data-action-text data-l10n="admin.createUser">Tạo tài khoản</span></button>
+                            <p class="admin-error" id="adminError" role="alert" hidden></p>
+                            <p class="admin-success" id="adminSuccess" role="status" hidden></p>
+                        </form>
+                    </section>
+
+                    <section class="panel admin-panel" id="auditPanel" role="tabpanel" aria-labelledby="auditTab" hidden>
+                        <div class="audit-heading">
+                            <h2 id="auditTitle" data-l10n="admin.auditRecent">Nhật ký gần đây</h2>
+                            <button class="ui-button ui-icon-button" id="refreshAudit" type="button" aria-label="Làm mới nhật ký" data-l10n-aria-label="admin.refreshAudit" title="Làm mới nhật ký" data-l10n-title="admin.refreshAudit"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#refresh-cw"></use></svg></button>
+                        </div>
+                        <p class="admin-error" id="auditError" role="alert" hidden></p>
+                        <div class="audit-table-wrap" tabindex="0" role="region" aria-labelledby="auditTitle">
+                            <table class="audit-table">
+                                <thead>
+                                    <tr><th scope="col" data-l10n="common.time">Thời gian</th><th scope="col" data-l10n="admin.accounts">Tài khoản</th><th scope="col" data-l10n="admin.event">Sự kiện</th><th scope="col" data-l10n="common.service">Dịch vụ</th><th scope="col" data-l10n="common.result">Kết quả</th></tr>
+                                </thead>
+                                <tbody id="auditRows"><tr><td colspan="5" data-l10n="admin.loadingAudit">Đang tải nhật ký…</td></tr></tbody>
+                            </table>
+                        </div>
+                    </section>
+<section class="panel admin-panel" id="botPanel" role="tabpanel" aria-labelledby="botTab" hidden>
+                    <h2 id="telegramTitle" data-l10n="admin.telegramBot">Bot Telegram</h2>
+                    <div class="telegram-grid">
+                        <form class="admin-form" id="telegramSettings" method="post">
+                            <h3 data-l10n="admin.wallets">Địa chỉ nhận và QR theo mạng</h3>
+                            <div class="telegram-networks" id="telegramNetworks"></div>
+
+                            <h3 data-l10n="admin.prices">Giá bán (USDT/lượt)</h3>
+                            <div class="telegram-prices" id="telegramPrices"></div>
+                            <button class="ui-button ui-primary" type="submit" id="saveTelegram" disabled><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#save"></use></svg><span data-action-text data-l10n="admin.save">Lưu cấu hình</span></button>
+                            <p id="telegramSettingsStatus" class="telegram-status" role="status"></p>
+                        </form>
+
+                    </div>
+                </section>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

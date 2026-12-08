@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title data-l10n="title.transactions">Giao dịch | Tool Etsy</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/admin.css">
+    <script src="/i18n-catalog.js" defer></script>
+    <script src="/i18n.js" defer></script>
+    <script src="/ui.js" defer></script>
+    <script src="/session.js" defer></script>
+    <script src="/transactions.js" defer></script>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- workspace-sidebar:start -->
+        <button class="sidebar-overlay" id="sidebarOverlay" type="button" tabindex="-1" aria-hidden="true"></button>
+        <aside class="sidebar" id="sidebar" aria-label="Menu công cụ" data-l10n-aria-label="app.sidebar">
+            <div class="brand-row">
+                <a class="brand" href="/" aria-label="Trang chủ Tool Etsy" data-l10n-aria-label="app.home">
+                    <span class="brand-mark" aria-hidden="true">E</span><strong>Tool Etsy</strong>
+                </a>
+                <button class="ui-button ui-icon-button sidebar-close" id="sidebarClose" type="button" title="Đóng menu" data-l10n-title="app.closeMenu" aria-label="Đóng menu" data-l10n-aria-label="app.closeMenu">
+                    <svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+                </button>
+            </div>
+            <nav class="sidebar-nav" aria-label="Điều hướng chính" data-l10n-aria-label="app.navigation">
+                <p class="nav-label" data-l10n="app.tools">Công cụ</p>
+                <a class="nav-item" href="/"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#camera"></use></svg><span data-l10n="nav.capture">Chụp hình</span></a>
+                <a class="nav-item" href="/ssn-lookup"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg><span data-l10n="nav.lookup">Tra cứu SSN</span></a>
+                <p class="nav-label" data-admin-only hidden data-l10n="app.operations">Vận hành</p>
+                <a class="nav-item" href="/customers" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#users-round"></use></svg><span data-l10n="nav.customers">Khách hàng</span></a>
+                <a class="nav-item" href="/transactions" aria-current="page" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#arrow-down-to-line"></use></svg><span data-l10n="nav.transactions">Giao dịch</span></a>
+                <a class="nav-item" href="/admin" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#settings"></use></svg><span data-l10n="nav.admin">Quản trị</span></a>
+            </nav>
+            <div class="sidebar-user">
+                <span class="user-avatar" data-user-initial aria-hidden="true"></span>
+                <span class="sidebar-identity"><strong data-user-name></strong><small data-user-role></small></span>
+                <button class="ui-button ui-icon-button logout-button" data-logout type="button" title="Đăng xuất" data-l10n-title="app.logout" aria-label="Đăng xuất" data-l10n-aria-label="app.logout">
+                    <svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#log-out"></use></svg>
+                </button>
+            </div>
+        </aside>
+        <!-- workspace-sidebar:end -->
+
+        <main class="main-content">
+            <header class="topbar">
+                <button class="ui-button ui-icon-button menu-button" id="menuButton" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Mở menu" data-l10n-aria-label="app.menu" title="Mở menu" data-l10n-title="app.menu"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#menu"></use></svg></button>
+                <div class="breadcrumb">Tool Etsy</div>
+                <div class="language-slot" data-language-slot></div>
+            </header>
+            <div class="page">
+                <div class="page-heading"><h1 data-l10n="nav.transactions">Giao dịch</h1></div>
+                <section class="panel admin-panel" aria-labelledby="transactionTitle">
+                    <div class="audit-heading transaction-toolbar">
+                        <h2 id="transactionTitle" data-l10n="transactions.deposits">Giao dịch nạp USDT</h2>
+                        <div class="transaction-actions">
+                            <label for="transactionNetwork" data-l10n="common.network">Mạng</label>
+                            <select id="transactionNetwork"><option value="" data-l10n="transactions.allNetworks">Tất cả mạng</option></select>
+                            <label for="transactionFilter" data-l10n="common.status">Trạng thái</label>
+                            <select id="transactionFilter">
+                                <option value="all" data-l10n="common.all">Tất cả</option>
+                                <option value="pending" data-l10n="transactions.openStatuses">Đang chờ / đối soát</option>
+                                <option value="paid" data-l10n="transactions.credited">Đã cộng</option>
+                                <option value="expired" data-l10n="transactions.expired">Hết hạn</option>
+                            </select>
+                            <button class="ui-button ui-icon-button" type="button" id="refreshTransactions" aria-label="Làm mới giao dịch" data-l10n-aria-label="transactions.refresh" title="Làm mới giao dịch" data-l10n-title="transactions.refresh"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#refresh-cw"></use></svg></button>
+                        </div>
+                    </div>
+                    <p class="admin-error" role="alert" id="transactionError" hidden></p>
+                    <div class="audit-table-wrap" tabindex="0" role="region" aria-labelledby="transactionTitle">
+                        <table class="audit-table">
+                            <thead>
+                                <tr><th scope="col" data-l10n="transactions.order">Mã đơn</th><th scope="col" data-l10n="common.status">Trạng thái</th><th scope="col">Telegram ID</th><th scope="col" data-l10n="common.network">Mạng</th><th scope="col" data-l10n="transactions.due">Cần chuyển</th><th scope="col" data-l10n="transactions.credited">Đã cộng</th><th scope="col" data-l10n="transactions.createdAt">Tạo lúc</th><th scope="col" data-l10n="transactions.expiresAt">Hết hạn lúc</th><th scope="col">TxID</th></tr>
+                            </thead>
+                            <tbody id="transactionRows"><tr><td colspan="9" data-l10n="transactions.loading">Đang tải giao dịch…</td></tr></tbody>
+                        </table>
+                    </div>
+                    <div class="transaction-actions transaction-pagination">
+                        <button class="ui-button ui-icon-button" id="previousTransactions" type="button" disabled aria-label="Trang trước" data-l10n-aria-label="common.previous" title="Trang trước" data-l10n-title="common.previous"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#chevron-left"></use></svg></button>
+                        <span id="transactionPage" role="status"></span>
+                        <button class="ui-button ui-icon-button" id="nextTransactions" type="button" disabled aria-label="Trang sau" data-l10n-aria-label="common.next" title="Trang sau" data-l10n-title="common.next"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#chevron-right"></use></svg></button>
+                    </div>
+                </section>
+
+                <section class="panel admin-panel telegram-panel" aria-labelledby="reviewTitle">
+                    <div class="audit-heading">
+                        <h2 id="reviewTitle" data-l10n="transactions.reconcile">Đối soát nạp tiền</h2>
+                        <button class="ui-button ui-icon-button" type="button" id="refreshTelegram" aria-label="Làm mới đối soát" data-l10n-aria-label="transactions.refreshReview" title="Làm mới đối soát" data-l10n-title="transactions.refreshReview"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#refresh-cw"></use></svg></button>
+                    </div>
+                    <form class="admin-form transaction-review" id="telegramReconcile" method="post">
+                        <label for="telegramDeposit" data-l10n="transactions.customerOrder">Đơn nạp của khách</label>
+                        <select id="telegramDeposit" name="deposit" required></select>
+                        <label for="telegramTransfer" data-l10n="transactions.transfer">Giao dịch đã xác nhận trên đúng mạng</label>
+                        <select id="telegramTransfer" name="transfer" required></select>
+                        <a class="ui-button ui-secondary" id="telegramExplorer" target="_blank" rel="noopener noreferrer" hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#external-link"></use></svg><span data-l10n="transactions.viewTx">Xem TxID</span></a>
+                        <label class="telegram-checkbox">
+                            <input type="checkbox" name="verified" required> <span data-l10n="transactions.verify">Tôi đã kiểm tra giao dịch thuộc đúng khách.</span>
+                        </label>
+                        <button class="ui-button ui-primary" type="submit" id="creditTelegram" disabled><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#wallet"></use></svg><span data-action-text data-l10n="transactions.confirmCredit">Xác nhận cộng số dư</span></button>
+                        <p id="telegramReconcileStatus" class="telegram-status" role="status"></p>
+                    </form>
+                </section>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

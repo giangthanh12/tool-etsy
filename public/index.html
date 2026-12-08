@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7fb">
+    <meta name="description" content="Công cụ chụp và xuất ảnh hàng loạt ngay trên trình duyệt." data-l10n-content="capture.description">
+    <title data-l10n="title.capture">Chụp hình | Tool Etsy</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/i18n-catalog.js" defer></script>
+    <script src="/i18n.js" defer></script>
+    <script src="/ui.js" defer></script>
+    <script src="/session.js" defer></script>
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- workspace-sidebar:start -->
+        <button class="sidebar-overlay" id="sidebarOverlay" type="button" tabindex="-1" aria-hidden="true"></button>
+        <aside class="sidebar" id="sidebar" aria-label="Menu công cụ" data-l10n-aria-label="app.sidebar">
+            <div class="brand-row">
+                <a class="brand" href="/" aria-label="Trang chủ Tool Etsy" data-l10n-aria-label="app.home">
+                    <span class="brand-mark" aria-hidden="true">E</span><strong>Tool Etsy</strong>
+                </a>
+                <button class="ui-button ui-icon-button sidebar-close" id="sidebarClose" type="button" title="Đóng menu" data-l10n-title="app.closeMenu" aria-label="Đóng menu" data-l10n-aria-label="app.closeMenu">
+                    <svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+                </button>
+            </div>
+            <nav class="sidebar-nav" aria-label="Điều hướng chính" data-l10n-aria-label="app.navigation">
+                <p class="nav-label" data-l10n="app.tools">Công cụ</p>
+                <a class="nav-item" href="/" aria-current="page"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#camera"></use></svg><span data-l10n="nav.capture">Chụp hình</span></a>
+                <a class="nav-item" href="/ssn-lookup"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg><span data-l10n="nav.lookup">Tra cứu SSN</span></a>
+                <p class="nav-label" data-admin-only hidden data-l10n="app.operations">Vận hành</p>
+                <a class="nav-item" href="/customers" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#users-round"></use></svg><span data-l10n="nav.customers">Khách hàng</span></a>
+                <a class="nav-item" href="/transactions" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#arrow-down-to-line"></use></svg><span data-l10n="nav.transactions">Giao dịch</span></a>
+                <a class="nav-item" href="/admin" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#settings"></use></svg><span data-l10n="nav.admin">Quản trị</span></a>
+            </nav>
+            <div class="sidebar-user">
+                <span class="user-avatar" data-user-initial aria-hidden="true"></span>
+                <span class="sidebar-identity"><strong data-user-name></strong><small data-user-role></small></span>
+                <button class="ui-button ui-icon-button logout-button" data-logout type="button" title="Đăng xuất" data-l10n-title="app.logout" aria-label="Đăng xuất" data-l10n-aria-label="app.logout">
+                    <svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#log-out"></use></svg>
+                </button>
+            </div>
+        </aside>
+        <!-- workspace-sidebar:end -->
+
+        <main class="main-content">
+            <header class="topbar">
+                <button class="ui-button ui-icon-button menu-button" id="menuButton" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Mở menu" data-l10n-aria-label="app.menu" title="Mở menu" data-l10n-title="app.menu"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#menu"></use></svg></button>
+                <div class="breadcrumb">Tool Etsy</div>
+                <div class="topbar-actions"><span class="local-badge"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#shield-check"></use></svg><span data-l10n="capture.local">Xử lý cục bộ</span></span></div>
+                <div class="language-slot" data-language-slot></div>
+            </header>
+
+            <div class="page">
+                <div class="page-heading">
+                    <h1 id="pageTitle" data-l10n="nav.capture">Chụp hình</h1>
+                    <span class="capture-count"><strong id="heroCount">0</strong> <span data-l10n="capture.limit">/ 10 ảnh</span></span>
+                </div>
+
+                <div class="workspace">
+                    <section class="panel upload-panel" aria-labelledby="sourceTitle">
+                        <div class="panel-heading">
+                            <div><h2 id="sourceTitle" data-l10n="capture.source">Chọn ảnh nguồn</h2></div>
+                        </div>
+
+                        <div class="drop-zone" id="dropZone" role="group" aria-describedby="dropHelp">
+                            <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+                            <span class="upload-icon"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#upload"></use></svg></span>
+                            <h3 data-l10n="capture.drop">Kéo và thả ảnh vào đây</h3>
+                            <p id="dropHelp" data-l10n="capture.formats">JPEG, PNG hoặc WebP.</p>
+                            <div class="upload-buttons">
+                                <button class="ui-button ui-primary" id="singleUploadButton" type="button"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#image"></use></svg><span data-action-text data-l10n="capture.single">Tải 1 ảnh</span></button>
+                                <button class="ui-button ui-secondary" id="batchUploadButton" type="button"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#images"></use></svg><span data-action-text data-l10n="capture.multiple">Tải nhiều ảnh</span></button>
+                            </div>
+                        </div>
+
+                        <div class="list-heading">
+                            <h3 data-l10n="capture.list">Danh sách ảnh</h3>
+                            <button class="ui-button ui-icon-button" id="clearButton" type="button" disabled aria-label="Xóa tất cả" data-l10n-aria-label="capture.clear" title="Xóa tất cả" data-l10n-title="capture.clear"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#trash-2"></use></svg></button>
+                        </div>
+                        <div class="empty-state" id="emptyState">
+                            <svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#image"></use></svg><span data-l10n="capture.empty">Chưa có ảnh.</span>
+                        </div>
+                        <div class="image-list" id="imageList" aria-live="polite"></div>
+                    </section>
+
+                    <aside class="settings-column">
+                        <section class="panel settings-panel" aria-labelledby="settingsTitle">
+                            <div class="panel-heading"><div><h2 id="settingsTitle" data-l10n="capture.output">Thiết lập đầu ra</h2></div></div>
+
+                            <div class="field-group">
+                                <label for="folderPicker" data-l10n="capture.root">Thư mục gốc</label>
+                                <button class="folder-picker" id="folderPicker" type="button">
+                                    <span class="folder-icon"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#folder-open"></use></svg></span>
+                                    <span><strong id="folderName" data-l10n="capture.selectFolder">Chọn thư mục xuất</strong><small id="folderHelp" data-l10n="capture.folderHelp">Có thể chọn hoặc tạo thư mục mới</small></span>
+                                </button>
+                            </div>
+
+                            <div class="field-group">
+                                <label for="subfolderInput" data-l10n="capture.subfolder">Thư mục con</label>
+                                <input id="subfolderInput" type="text" value="anh-da-chup" maxlength="80" autocomplete="off" spellcheck="false">
+                                <small data-l10n="capture.subfolderHelp">Sẽ được tạo tự động. Để trống nếu lưu ngay tại thư mục gốc.</small>
+                            </div>
+
+                            <div class="field-group">
+                                <label for="prefixInput" data-l10n="capture.prefix">Tên file bắt đầu bằng</label>
+                                <input id="prefixInput" type="text" value="capture" maxlength="40" autocomplete="off" spellcheck="false">
+                            </div>
+
+                            <p class="quality-note" data-l10n="capture.quality">Ảnh xuất giữ kích thước gốc. PNG xuất không mất dữ liệu; JPEG và WebP dùng mức chất lượng cao nhất.</p>
+                        </section>
+
+                        <section class="panel action-panel">
+                            <div class="action-summary"><span data-l10n="capture.sourceSize">Dung lượng nguồn</span><strong id="totalSize">0 B</strong></div>
+                            <button class="ui-button ui-primary" id="captureButton" type="button" disabled><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#camera"></use></svg><span data-action-text data-l10n="capture.export">Chụp và xuất ảnh</span></button>
+                            <div class="progress" id="progress" hidden>
+                                <div><span id="progressText" data-l10n="capture.preparing">Đang chuẩn bị...</span><strong id="progressPercent">0%</strong></div>
+                                <div class="progress-track"><span id="progressBar"></span></div>
+                            </div>
+                            <p class="browser-help" id="browserHelp" data-l10n="capture.browserHelp">Dùng Chrome hoặc Edge để ghi trực tiếp vào thư mục đã chọn.</p>
+                        </section>
+                    </aside>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="toast-region" id="toastRegion" aria-live="assertive" aria-atomic="true"></div>
+</body>
+</html>

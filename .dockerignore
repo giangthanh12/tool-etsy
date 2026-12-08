@@ -1,0 +1,14 @@
+*
+!package.json
+!package-lock.json
+!server.js
+!src/
+!src/**
+!public/
+!public/**
+!scripts/
+!scripts/**
+**/.env
+**/.env.*
+**/node_modules
+**/*.log

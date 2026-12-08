@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7fb">
+    <meta name="description" content="Đăng nhập Tool Etsy nội bộ." data-l10n-content="login.description">
+    <title data-l10n="title.login">Đăng nhập | Tool Etsy</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/auth.css">
+    <script src="/i18n-catalog.js" defer></script>
+    <script src="/i18n.js" defer></script>
+    <script src="/ui.js" defer></script>
+    <script src="/login.js" defer></script>
+</head>
+<body>
+    <div class="login-language language-slot" data-language-slot></div>
+    <main class="auth-shell">
+        <section class="auth-panel">
+            <form class="login-card" id="loginForm" novalidate>
+                <div class="auth-wordmark"><span class="brand-mark" aria-hidden="true">E</span><strong>Tool Etsy</strong></div>
+                <h1 data-l10n="login.submit">Đăng nhập</h1>
+                <p class="intro" data-l10n="login.help">Dùng tài khoản do quản trị viên cấp.</p>
+
+                <label for="username" data-l10n="login.username">Tên đăng nhập</label>
+                <input id="username" name="username" type="text" autocomplete="username" minlength="3" maxlength="64" required autofocus>
+
+                <label for="password" data-l10n="login.password">Mật khẩu</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="256" required>
+
+                <p class="form-error" id="formError" role="alert" hidden></p>
+                <button class="ui-button ui-primary" id="loginButton" type="submit"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#log-in"></use></svg><span data-action-text data-l10n="login.submit">Đăng nhập</span></button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

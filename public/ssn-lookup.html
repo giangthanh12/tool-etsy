@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7fb">
+    <meta name="description" content="Tra cứu ssLOOKUP nội bộ với kiểm soát truy cập và audit." data-l10n-content="lookup.description">
+    <title data-l10n="title.lookup">Tra cứu SSN | Tool Etsy</title>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/lookup.css">
+    <script src="/i18n-catalog.js" defer></script>
+    <script src="/i18n.js" defer></script>
+    <script src="/ui.js" defer></script>
+    <script src="/session.js" defer></script>
+    <script src="/lookup.js" defer></script>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- workspace-sidebar:start -->
+        <button class="sidebar-overlay" id="sidebarOverlay" type="button" tabindex="-1" aria-hidden="true"></button>
+        <aside class="sidebar" id="sidebar" aria-label="Menu công cụ" data-l10n-aria-label="app.sidebar">
+            <div class="brand-row">
+                <a class="brand" href="/" aria-label="Trang chủ Tool Etsy" data-l10n-aria-label="app.home">
+                    <span class="brand-mark" aria-hidden="true">E</span><strong>Tool Etsy</strong>
+                </a>
+                <button class="ui-button ui-icon-button sidebar-close" id="sidebarClose" type="button" title="Đóng menu" data-l10n-title="app.closeMenu" aria-label="Đóng menu" data-l10n-aria-label="app.closeMenu">
+                    <svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
+                </button>
+            </div>
+            <nav class="sidebar-nav" aria-label="Điều hướng chính" data-l10n-aria-label="app.navigation">
+                <p class="nav-label" data-l10n="app.tools">Công cụ</p>
+                <a class="nav-item" href="/"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#camera"></use></svg><span data-l10n="nav.capture">Chụp hình</span></a>
+                <a class="nav-item" href="/ssn-lookup" aria-current="page"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#search"></use></svg><span data-l10n="nav.lookup">Tra cứu SSN</span></a>
+                <p class="nav-label" data-admin-only hidden data-l10n="app.operations">Vận hành</p>
+                <a class="nav-item" href="/customers" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#users-round"></use></svg><span data-l10n="nav.customers">Khách hàng</span></a>
+                <a class="nav-item" href="/transactions" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#arrow-down-to-line"></use></svg><span data-l10n="nav.transactions">Giao dịch</span></a>
+                <a class="nav-item" href="/admin" data-admin-only hidden><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#settings"></use></svg><span data-l10n="nav.admin">Quản trị</span></a>
+            </nav>
+            <div class="sidebar-user">
+                <span class="user-avatar" data-user-initial aria-hidden="true"></span>
+                <span class="sidebar-identity"><strong data-user-name></strong><small data-user-role></small></span>
+                <button class="ui-button ui-icon-button logout-button" data-logout type="button" title="Đăng xuất" data-l10n-title="app.logout" aria-label="Đăng xuất" data-l10n-aria-label="app.logout">
+                    <svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#log-out"></use></svg>
+                </button>
+            </div>
+        </aside>
+        <!-- workspace-sidebar:end -->
+
+        <main class="main-content">
+            <header class="topbar">
+                <button class="ui-button ui-icon-button menu-button" id="menuButton" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Mở menu" data-l10n-aria-label="app.menu" title="Mở menu" data-l10n-title="app.menu"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#menu"></use></svg></button>
+                <div class="breadcrumb">Tool Etsy</div>
+                <div class="balance-pill"><span data-l10n="lookup.balance">Số dư API</span><strong id="balanceValue" data-l10n="common.loading">Đang tải...</strong><button class="ui-button ui-icon-button" id="refreshBalance" type="button" aria-label="Làm mới số dư" data-l10n-aria-label="lookup.refreshBalance" title="Làm mới số dư" data-l10n-title="lookup.refreshBalance"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#refresh-cw"></use></svg></button></div>
+                <div class="language-slot" data-language-slot></div>
+            </header>
+
+            <div class="page lookup-page">
+                <div class="page-heading"><h1 data-l10n="nav.lookup">Tra cứu SSN</h1></div>
+
+                <div class="lookup-grid">
+                    <section class="lookup-card form-card" aria-labelledby="lookupFormTitle">
+                        <div class="card-heading"><div><h2 id="lookupFormTitle" data-l10n="lookup.select">Chọn cổng tra cứu</h2></div></div>
+                        <form id="lookupForm" autocomplete="off" novalidate>
+                            <label class="field-label" for="serviceSelect" data-l10n="common.service">Dịch vụ</label>
+                            <select id="serviceSelect" name="service" required><option value="" data-l10n="lookup.loadingServices">Đang tải dịch vụ...</option></select>
+                            <p class="service-description" id="serviceDescription"></p>
+                            <div class="dynamic-fields" id="dynamicFields"></div>
+                            <div class="metadata-separator"><span data-l10n="lookup.controls">Thông tin kiểm soát</span></div>
+                            <div class="form-row two-columns">
+                                <label><span data-l10n="fields.purpose">Mục đích tra cứu</span><input name="purpose" type="text" minlength="4" maxlength="200" autocomplete="off" required placeholder="Ví dụ: Xác minh hồ sơ đã duyệt" data-l10n-placeholder="lookup.purposeExample"></label>
+                                <label><span data-l10n="fields.case_reference">Mã hồ sơ</span><input name="case_reference" type="text" minlength="3" maxlength="100" autocomplete="off" required placeholder="CASE-2026-001"></label>
+                            </div>
+                            <label class="consent-row"><input name="consent_confirmed" type="checkbox" required><span><strong data-l10n="lookup.consent">Tôi xác nhận đã có quyền/consent phù hợp</strong><small data-l10n="lookup.consentHelp">Chỉ sử dụng dữ liệu cho mục đích hợp pháp đã khai báo.</small></span></label>
+                            <p class="inline-error" id="lookupError" role="alert" hidden></p>
+                            <div class="submit-row"><div><span data-l10n="lookup.estimate">Phí ước tính</span><strong id="estimatedCost">—</strong></div><button class="ui-button ui-primary" id="submitLookup" type="submit"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#send"></use></svg><span data-action-text data-l10n="lookup.create">Tạo tác vụ</span></button></div>
+                        </form>
+                    </section>
+
+                    <aside class="lookup-side">
+                        <section class="lookup-card task-card" id="taskCard" aria-labelledby="taskTitle">
+                            <div class="card-heading"><div><h2 id="taskTitle" data-l10n="lookup.noTask">Chưa có tác vụ</h2></div><span class="status-badge idle" id="taskStatus" role="status" data-l10n="common.ready">Sẵn sàng</span></div>
+                            <div class="task-empty" id="taskEmpty"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#clipboard-list"></use></svg><p data-l10n="lookup.resultHelp">Kết quả tác vụ sẽ hiển thị ở đây.</p></div>
+                            <div id="taskDetails" hidden>
+                                <dl class="task-metadata"><div><dt data-l10n="lookup.taskId">Mã nội bộ</dt><dd id="taskId">—</dd></div><div><dt data-l10n="lookup.reserved">Phí giữ</dt><dd id="reservedAmount">—</dd></div><div><dt data-l10n="lookup.charged">Thực thu</dt><dd id="chargedAmount">—</dd></div></dl>
+                                <div class="result-box"><span data-l10n="lookup.upstreamResult">Kết quả từ ssLOOKUP</span><pre id="resultOutput" data-l10n="lookup.waitResult">Đang chờ ssLOOKUP...</pre></div>
+                                <p class="task-message" id="taskMessage"></p>
+                                <div class="task-actions"><button class="ui-button ui-danger" id="cancelTask" type="button"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#square-x"></use></svg><span data-action-text data-l10n="lookup.cancel">Hủy tác vụ</span></button></div>
+                            </div>
+                        </section>
+
+                        <section class="lookup-card history-card">
+                            <div class="card-heading compact"><div><h2 data-l10n="lookup.history">Lịch sử tác vụ</h2></div><button class="ui-button ui-icon-button" id="refreshHistory" type="button" aria-label="Làm mới lịch sử" data-l10n-aria-label="lookup.refreshHistory" title="Làm mới lịch sử" data-l10n-title="lookup.refreshHistory"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#refresh-cw"></use></svg></button></div>
+                            <div class="history-list" id="historyList"><p class="muted-copy" data-l10n="common.loading">Đang tải...</p></div>
+                        </section>
+                    </aside>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <div class="toast-region" id="toastRegion" aria-live="assertive" aria-atomic="true"></div>
+</body>
+</html>

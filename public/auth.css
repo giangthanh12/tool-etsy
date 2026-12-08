@@ -1,0 +1,10 @@
+.auth-shell { min-height: 100dvh; display: grid; place-items: center; padding: 73px 22px 22px; }
+.auth-panel { width: min(100%, 432px); }
+.login-card {
+    width: 100%; display: grid; gap: 8px; padding: clamp(22px, 5vw, 40px);
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow);
+}
+.auth-wordmark { margin-bottom: 15px; }
+.login-card .intro { margin-bottom: 14px; color: var(--muted); }
+.login-card input { margin-bottom: 7px; }
+.login-card .ui-button { width: 100%; margin-top: 6px; }

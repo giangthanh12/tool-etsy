@@ -1,0 +1,39 @@
+x-app: &app
+  build: .
+  image: tool-etsy-app:local
+  env_file: .env.docker
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 45s
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  security_opt:
+    - no-new-privileges:true
+  logging:
+    driver: local
+
+services:
+  web:
+    <<: *app
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      ALLOW_DOCKER_BIND: "true"
+      PORT: "3000"
+      COOKIE_SECURE: "true"
+    ports:
+      - "127.0.0.1:${TOOL_ETSY_WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login', { signal: AbortSignal.timeout(2000) }).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+
+  telegram:
+    <<: *app
+    environment:
+      NODE_ENV: production
+      HOST: 127.0.0.1
+      COOKIE_SECURE: "true"
+    command: ["node", "scripts/telegram.js"]
