@@ -187,7 +187,7 @@ function createWorker({ repository, chainFor, telegram, lookup, onError = () => 
     return { scanClaims, scanDeposits, notifyDeposits, processLookups, deliverProgress };
 }
 
-async function runTelegram({ bot, repository, telegram, worker, signal, onError, scanEnabled }) {
+async function runTelegram({ bot, repository, telegram, worker, signal, onError, scanEnabled, depositEmailJob }) {
     async function loop(label, interval, action) {
         while (!signal.aborted) {
             let wait = interval;
@@ -217,6 +217,7 @@ async function runTelegram({ bot, repository, telegram, worker, signal, onError,
         loop('Lookup progress', 5000, worker.deliverProgress),
         loop('Deposit notifications', 5000, worker.notifyDeposits),
         loop('Expired payloads', 60000, repository.purgePayloads),
+        ...(depositEmailJob ? [loop('Deposit email job', 15000, depositEmailJob)] : []),
         ...(scanEnabled ? [loop('Deposit scans', 15000, worker.scanDeposits), loop('Deposit claims', 30000, worker.scanClaims)] : []),
     ]);
 }

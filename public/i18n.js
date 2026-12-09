@@ -186,6 +186,6 @@
         if (event.key === storageKey || event.key === null) change(event.newValue, false);
     });
 
-    window.ToolI18n = { has, message, bind, number, decimal, date, apiError, localError, describe, mountPicker };
+    window.ToolI18n = { has, text, message, bind, number, decimal, date, apiError, localError, describe, mountPicker };
     apply();
 }());

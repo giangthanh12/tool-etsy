@@ -33,6 +33,7 @@ const CONTENT_TYPES = {
     '.txt': 'text/plain; charset=utf-8',
 };
 const TERMINAL_STATUSES = new Set(['done', 'failed', 'canceled']);
+const BALANCE_NUMBER_FORMAT = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 21, useGrouping: false });
 const LOOKUP_DETAIL_PATH = /^\/api\/lookups\/([0-9a-f-]+)$/i;
 const LOOKUP_CANCEL_PATH = /^\/api\/lookups\/([0-9a-f-]+)\/cancel$/i;
 const CUSTOMERS_PATH = '/api/admin/telegram/customers';
@@ -152,6 +153,16 @@ function getClientIp(request, trustProxy) {
 
 function getUserAgent(request) {
     return safeAuditText(request.headers['user-agent'] || 'unknown', 240);
+}
+
+function normalizeBalanceResponse(response) {
+    const data = response?.data ?? response;
+    const balance = Number.isFinite(data?.balance) ? BALANCE_NUMBER_FORMAT.format(data.balance) : data?.balance;
+    if (response?.ok === false || data?.ok === false || typeof data?.active !== 'boolean'
+        || typeof balance !== 'string' || !/^-?\d+(?:\.\d+)?$/.test(balance)) {
+        throw new UpstreamError('ssLOOKUP trả về số dư không hợp lệ.', { code: 'UPSTREAM_INVALID_RESPONSE' });
+    }
+    return { active: data.active, balance, checked_at: new Date().toISOString() };
 }
 
 function normalizeTask(data, expectedTaskId) {
@@ -369,9 +380,15 @@ function createApplication({ config, database, publicDirectory, sslookupClient, 
         }
 
         if (request.method === 'GET' && pathname === '/api/lookup/balance') {
-            const responseData = await sslookupClient.balance();
-            const data = responseData && responseData.data ? responseData.data : responseData;
-            sendJson(response, 200, { active: data.active !== false, balance: data.balance ?? null });
+            requireAdmin(auth);
+            try {
+                sendJson(response, 200, normalizeBalanceResponse(await sslookupClient.balance()));
+            } catch (error) {
+                if (!(error instanceof UpstreamError) || error.upstreamStatus !== 404) throw error;
+                throw new UpstreamError('API số dư của ssLOOKUP hiện không truy cập được.', {
+                    code: 'UPSTREAM_BALANCE_UNAVAILABLE', upstreamStatus: 404,
+                });
+            }
             return;
         }
 

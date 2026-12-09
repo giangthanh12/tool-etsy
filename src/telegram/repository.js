@@ -417,6 +417,53 @@ function createTelegramRepository(pool, addAudit) {
         await pool.execute('UPDATE tg_deposits SET notified_at = ? WHERE id = ?', [nowSeconds(), id]);
     }
 
+    async function startDepositEmails() {
+        const key = 'deposit-email:start';
+        // Exclude the activation second because paid_at has whole-second precision.
+        await pool.execute(`
+            INSERT INTO tg_runtime (name, cursor_value) VALUES (?, UNIX_TIMESTAMP() + 1)
+            ON DUPLICATE KEY UPDATE cursor_value = cursor_value
+        `, [key]);
+        return getCursor(key);
+    }
+
+    async function pendingDepositEmails(startAt) {
+        return rows(pool, `
+            SELECT d.id, d.chain_id, d.paid_units, d.paid_at, t.tx_hash, COALESCE(e.attempts, 0) AS attempts
+            FROM tg_deposits d
+            JOIN tg_transfers t ON t.deposit_id = d.id AND t.reviewed_by IS NULL
+            LEFT JOIN tg_deposit_emails e ON e.deposit_id = d.id
+            WHERE d.paid_at >= ? AND d.paid_units > 0 AND e.sent_at IS NULL
+                AND (e.deposit_id IS NULL OR e.next_attempt_at <= UNIX_TIMESTAMP())
+            ORDER BY d.paid_at, d.id LIMIT 10
+        `, [startAt]);
+    }
+
+    async function claimDepositEmail(id, attempts, retrySeconds) {
+        // Reserve the retry time before SMTP so a crashed worker leaves a recoverable attempt.
+        if (attempts === 0) {
+            try {
+                await pool.execute(`
+                    INSERT INTO tg_deposit_emails (deposit_id, attempts, next_attempt_at)
+                    VALUES (?, 1, UNIX_TIMESTAMP() + ?)
+                `, [id, retrySeconds]);
+                return true;
+            } catch (error) {
+                if (error.code === 'ER_DUP_ENTRY') return false;
+                throw error;
+            }
+        }
+        const [updated] = await pool.execute(`
+            UPDATE tg_deposit_emails SET attempts = attempts + 1, next_attempt_at = UNIX_TIMESTAMP() + ?
+            WHERE deposit_id = ? AND attempts = ? AND sent_at IS NULL AND next_attempt_at <= UNIX_TIMESTAMP()
+        `, [retrySeconds, id, attempts]);
+        return updated.affectedRows === 1;
+    }
+
+    async function markDepositEmailSent(id) {
+        await pool.execute('UPDATE tg_deposit_emails SET sent_at = UNIX_TIMESTAMP() WHERE deposit_id = ? AND sent_at IS NULL', [id]);
+    }
+
     async function createDraft(customerId, messageId, serviceId, contents) {
         return transaction(async (db) => {
             await requireActiveCustomer(db, customerId);
@@ -566,9 +613,9 @@ function createTelegramRepository(pool, addAudit) {
 
     return {
         addCustomerCredit, batchRows, confirmBatch, createDeposit, createDraft, customer, customerDeposit, customerDetails,
-        deferPolling, depositClaim, dueRows, getCursor, listCustomers, listDeposits, listReconciliation,
-        markClaimChecked, markDelivered, markNotified, markPolling, markSubmitting, pendingClaims,
-        pendingDeliveries, pendingNotifications,
+        claimDepositEmail, deferPolling, depositClaim, dueRows, getCursor, listCustomers, listDeposits, listReconciliation,
+        markClaimChecked, markDelivered, markDepositEmailSent, markNotified, markPolling, markSubmitting, pendingClaims,
+        pendingDeliveries, pendingDepositEmails, pendingNotifications, startDepositEmails,
         purgePayloads, recentDeposits, reconcile, recordTransfer, saveCursor, saveProgress, scanWindows, setAction, settings,
         setCustomerStatus, setLanguage, settle, updateSettings, walletHistory,
     };

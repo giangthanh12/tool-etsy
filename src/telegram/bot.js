@@ -35,6 +35,9 @@ const reply = (rows, persistent) => ({
     reply_markup: { keyboard: rows.map((row) => row.map((text) => ({ text }))), resize_keyboard: true, is_persistent: persistent },
 });
 const networkLabel = (network) => network.name + ' (' + network.standard + ')';
+const escapeHtml = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+const boldHtml = (text) => '<b>' + escapeHtml(text) + '</b>';
+const lookupHtml = (text) => escapeHtml(text).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
 
 function createBot({ telegram, repository, chainFor, allowCustomer, qr = QRCode }) {
     function conversation(chatId, account) {
@@ -85,13 +88,18 @@ function createBot({ telegram, repository, chainFor, allowCustomer, qr = QRCode 
         const { prices } = await repository.settings();
         const cents = prices[id];
         if (storeAction) await repository.setAction(ctx.id, cents ? 'lookup:' + id : null);
-        return ctx.send([
-            service.name,
-            translate(ctx.language, 'services.' + id + '.description', {}, service.description),
-            cents ? ctx.t('servicePrice', { amount: formatUnits(BigInt(cents) * CENT) }) : ctx.t('noPrice'),
-            '', ctx.t('perLineFormat'), service.fields.join('|'),
-            ctx.t('perLineHelp', { max: MAX_LINES }),
-        ].join('\n'), cents ? inputMarkup(ctx) : menuMarkup(ctx));
+        const price = cents ? ctx.t('servicePrice', { amount: formatUnits(BigInt(cents) * CENT) }) : ctx.t('noPrice');
+        const lines = [
+            boldHtml(service.name),
+            lookupHtml(translate(ctx.language, 'services.' + id + '.description', {}, service.description)),
+            boldHtml(price),
+            '', escapeHtml(ctx.t('perLineFormat')), '<pre>' + escapeHtml(service.fields.join('|')) + '</pre>',
+            boldHtml(ctx.t('perLineHelp', { max: MAX_LINES })),
+        ];
+        if (service.fields.length > 1) lines.push(escapeHtml(ctx.t('fieldSeparator')));
+        if (service.fields.includes('dob')) lines.push(lookupHtml(ctx.t('dobInputFormat')));
+        const markup = cents ? inputMarkup(ctx) : menuMarkup(ctx);
+        return ctx.send(lines.join('\n'), { ...markup, parse_mode: 'HTML' });
     }
 
     async function showDepositMenu(ctx) {
@@ -316,9 +324,10 @@ function createBot({ telegram, repository, chainFor, allowCustomer, qr = QRCode 
             if (batch.status !== 'draft') return;
             const total = formatUnits(BigInt(batch.price_units) * BigInt(batch.row_count));
             return ctx.send([
-                ctx.t('batchCount', { service: SERVICES[id].name, count: batch.row_count }),
-                ctx.t('batchFee', { amount: total }), ctx.t('consent'),
-            ].join('\n'), inline([ctx.button('confirmBatch', 'confirm:' + batch.id)], [back(ctx)]));
+                escapeHtml(ctx.t('batchCount', { service: SERVICES[id].name, count: batch.row_count })),
+                boldHtml(ctx.t('batchMaximum', { amount: total })),
+                escapeHtml(ctx.t('batchFeeRule')), escapeHtml(ctx.t('consent')),
+            ].join('\n'), { ...inline([ctx.button('confirmBatch', 'confirm:' + batch.id)], [back(ctx)]), parse_mode: 'HTML' });
         }
         return showMenu(ctx);
     }

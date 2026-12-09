@@ -9,6 +9,7 @@ const test = require('node:test');
 const { createServer } = require('../server');
 const { loadConfig } = require('../src/config');
 const { hashPassword, hashToken } = require('../src/security');
+const { createSslookupClient } = require('../src/sslookup-client');
 const { createMemoryDatabase } = require('./helpers/memory-database');
 
 function httpRequest(server, pathname, options = {}) {
@@ -164,6 +165,75 @@ async function setup(context) {
     return { calls, database, server };
 }
 
+test('only admins can read the provider balance and its timestamp', async (context) => {
+    const { database, server } = await setup(context);
+    const password = 'Balance test password!';
+    const passwordHash = await hashPassword(password);
+    await database.createUser({ username: 'balance-admin', role: 'admin', passwordHash });
+    await database.createUser({ username: 'balance-operator', role: 'operator', passwordHash });
+    const admin = await login(server, 'balance-admin', password);
+    const operator = await login(server, 'balance-operator', password);
+
+    let calls = 0;
+    let payload = { active: true, balance: 0, api_key: 'private-upstream-value' };
+    server.context.sslookupClient.balance = async () => {
+        calls += 1;
+        return payload;
+    };
+    const route = '/api/lookup/balance';
+    assert.equal((await httpRequest(server, route)).statusCode, 401);
+    assert.equal((await httpRequest(server, route, { cookie: operator.cookie })).statusCode, 403);
+    assert.equal(calls, 0);
+
+    const adminRequest = () => httpRequest(server, route, { cookie: admin.cookie });
+    const before = Date.now();
+    const zero = await adminRequest();
+    assert.equal(zero.statusCode, 200);
+    assert.equal(zero.headers['cache-control'], 'no-store');
+    assert.deepEqual(zero.data, { active: true, balance: '0', checked_at: zero.data.checked_at });
+    const checkedAt = new Date(zero.data.checked_at);
+    assert.equal(checkedAt.toISOString(), zero.data.checked_at);
+    assert.ok(checkedAt.getTime() >= before && checkedAt.getTime() <= Date.now());
+
+    payload = { data: { active: false, balance: '25.0500' } };
+    const inactive = await adminRequest();
+    assert.equal(inactive.statusCode, 200);
+    assert.equal(inactive.data.active, false);
+    assert.equal(inactive.data.balance, '25.0500');
+
+    payload = { active: true, balance: 25.05 };
+    assert.equal((await adminRequest()).data.balance, '25.05');
+    assert.equal(calls, 3);
+});
+
+test('the provider balance API returns safe errors for invalid data and upstream failures', async (context) => {
+    const { database, server } = await setup(context);
+    const password = 'Balance test password!';
+    await database.createUser({ username: 'balance-admin', role: 'admin', passwordHash: await hashPassword(password) });
+    const admin = await login(server, 'balance-admin', password);
+    const config = server.context.config;
+    const requestBalance = async (fetchImpl, sslookupApiKey = config.sslookupApiKey) => {
+        server.context.sslookupClient.balance = createSslookupClient({ ...config, sslookupApiKey }, fetchImpl).balance;
+        const response = await httpRequest(server, '/api/lookup/balance', { cookie: admin.cookie });
+        assert.doesNotMatch(response.body, /private-upstream-value|server-secret-test-key/);
+        assert.equal(Object.hasOwn(response.data, 'balance'), false);
+        return [response.statusCode, response.data.error.code];
+    };
+
+    for (const payload of [null, {}, { balance: 0 }, { active: true },
+        { active: true, balance: 'private-upstream-value' }, { active: false, balance: null },
+        { active: 'true', balance: '1.00' }, { ok: false, active: true, balance: '1.00' }]) {
+        assert.deepEqual(await requestBalance(async () => Response.json(payload)), [502, 'UPSTREAM_INVALID_RESPONSE']);
+    }
+    for (const status of [401, 403, 429]) {
+        const fetchImpl = async () => new Response('private-upstream-value', { status });
+        assert.deepEqual(await requestBalance(fetchImpl), [status === 429 ? 429 : 502, `UPSTREAM_${status}`]);
+    }
+    assert.deepEqual(await requestBalance(async () => new Response('<h1>Not found</h1>', { status: 404 })), [502, 'UPSTREAM_BALANCE_UNAVAILABLE']);
+    assert.deepEqual(await requestBalance(async () => { throw new DOMException('abort', 'AbortError'); }), [502, 'UPSTREAM_TIMEOUT']);
+    assert.deepEqual(await requestBalance(() => assert.fail('must not fetch without a key'), ''), [503, 'UPSTREAM_NOT_CONFIGURED']);
+});
+
 test('protects pages, authenticates, and preserves the image capture regression', async (context) => {
     const fixture = await setup(context);
     await fixture.database.createUser({
@@ -192,6 +262,7 @@ test('protects pages, authenticates, and preserves the image capture regression'
     assert.match(imagePage.body, /Tra cứu SSN/);
     assert.match(lookupPage.body, /<h1 data-l10n="nav.lookup">Tra cứu SSN<\/h1>/);
     assert.match(lookupPage.body, /href="\/admin" data-admin-only hidden/);
+    assert.match(lookupPage.body, /id="lookupBalance" data-admin-only hidden/);
     assert.doesNotMatch(lookupPage.body, /createUserForm|auditRows/);
     assert.equal(adminPage.statusCode, 200);
     assert.match(adminPage.body, /href="\/admin" aria-current="page"/);

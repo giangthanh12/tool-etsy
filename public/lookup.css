@@ -1,9 +1,13 @@
 .balance-pill { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .84rem; }
 .balance-pill strong { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.balance-copy { min-width: 0; overflow-wrap: anywhere; }
+.balance-copy small { display: block; }
+.balance-pill .ui-icon-button { flex-shrink: 0; }
 .lookup-grid { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .lookup-side { display: grid; gap: 16px; min-width: 0; }
 .field-label, .form-row label > span, .dynamic-fields label > span { display: block; margin-bottom: 5px; }
-.service-description { margin: 7px 0 14px; color: var(--muted); font-size: .89rem; }
+.service-description { margin: 7px 0 14px; color: var(--muted); font-size: .89rem; white-space: pre-line; }
+.service-description strong { color: var(--ink); }
 .dynamic-fields, .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .dynamic-fields label { min-width: 0; }
 .dynamic-fields label.wide { grid-column: 1 / -1; }

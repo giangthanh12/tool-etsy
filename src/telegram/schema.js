@@ -60,7 +60,8 @@ const SCHEMA = [
         CONSTRAINT tg_deposit_customer FOREIGN KEY (customer_id) REFERENCES tg_customers(id),
         KEY tg_order_chain_match (chain_id, recipient, token_contract, expected_units, expires_at),
         KEY tg_customer_deposits (customer_id, created_at),
-        KEY tg_claim (claim_hash)
+        KEY tg_claim (claim_hash),
+        KEY tg_deposit_paid_at (paid_at)
     ) ENGINE=InnoDB`,
     `CREATE TABLE IF NOT EXISTS tg_transfers (
         chain_id BIGINT UNSIGNED NOT NULL DEFAULT 56,
@@ -75,6 +76,13 @@ const SCHEMA = [
         reviewed_by BIGINT UNSIGNED NULL,
         PRIMARY KEY (chain_id, tx_hash, log_index),
         CONSTRAINT tg_transfer_deposit FOREIGN KEY (deposit_id) REFERENCES tg_deposits(id)
+    ) ENGINE=InnoDB`,
+    `CREATE TABLE IF NOT EXISTS tg_deposit_emails (
+        deposit_id CHAR(36) CHARACTER SET ascii PRIMARY KEY,
+        attempts INT UNSIGNED NOT NULL,
+        next_attempt_at BIGINT UNSIGNED NOT NULL,
+        sent_at BIGINT UNSIGNED NULL,
+        CONSTRAINT tg_deposit_email_order FOREIGN KEY (deposit_id) REFERENCES tg_deposits(id)
     ) ENGINE=InnoDB`,
     `CREATE TABLE IF NOT EXISTS tg_batches (
         id CHAR(36) CHARACTER SET ascii PRIMARY KEY,
@@ -143,6 +151,8 @@ async function initializeSchema(pool) {
         if (!existing.has('tg_deposits.token_decimals')) {
             await db.query('ALTER TABLE tg_deposits ADD COLUMN token_decimals TINYINT UNSIGNED NOT NULL DEFAULT 18');
         }
+        const [emailIndexes] = await db.query("SHOW INDEX FROM tg_deposits WHERE Key_name = 'tg_deposit_paid_at'");
+        if (!emailIndexes.length) await db.query('ALTER TABLE tg_deposits ADD KEY tg_deposit_paid_at (paid_at)');
         if (!existing.has('tg_transfers.chain_id')) {
             await db.query(`
                 ALTER TABLE tg_transfers ADD COLUMN chain_id BIGINT UNSIGNED NOT NULL DEFAULT 56,

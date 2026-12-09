@@ -1,14 +1,19 @@
 (function () {
     'use strict';
 
-    const { bind, date: formatDate, decimal, describe, has, message } = window.ToolI18n;
+    const { bind, date: formatDate, decimal, describe, has, message, text: translateText } = window.ToolI18n;
     const POLL_INTERVAL_MS = 2_000;
     const POLL_TIMEOUT_MS = 120_000;
     const { badge, icon, setBadge } = window.ToolUi;
     const terminalStatuses = new Set(['done', 'failed', 'canceled']);
-    const state = { current: null, pollTimer: null, pollStartedAt: 0, pollVersion: 0, services: [] };
+    const state = {
+        balance: null, balanceRequest: null, current: null, pollTimer: null, pollStartedAt: 0, pollVersion: 0, services: [],
+    };
 
     const elements = {
+        balanceCheckedAt: document.getElementById('balanceCheckedAt'),
+        balancePanel: document.getElementById('lookupBalance'),
+        balanceStatus: document.getElementById('balanceStatus'),
         balanceValue: document.getElementById('balanceValue'),
         cancelTask: document.getElementById('cancelTask'),
         chargedAmount: document.getElementById('chargedAmount'),
@@ -65,19 +70,34 @@
         return label;
     }
 
+    function renderServiceDescription() {
+        const service = serviceById(elements.serviceSelect.value);
+        if (!service) {
+            elements.serviceDescription.replaceChildren();
+            return;
+        }
+        const key = 'services.' + service.id + '.description';
+        const description = has(key) ? translateText(key) : (service.description ?? '');
+        const parts = description.split(/\*\*([^*\n]+)\*\*/g);
+        elements.serviceDescription.replaceChildren(...parts.map((part, index) => {
+            if (index % 2 === 0) return part;
+            const emphasis = document.createElement('strong');
+            emphasis.textContent = part;
+            return emphasis;
+        }));
+    }
+
     function renderService() {
         const service = serviceById(elements.serviceSelect.value);
+        renderServiceDescription();
         elements.dynamicFields.replaceChildren();
         if (!service) {
-            bind(elements.serviceDescription, '');
             bind(elements.estimatedCost, '—');
             return;
         }
         const fragment = document.createDocumentFragment();
         service.fields.forEach((field) => fragment.appendChild(createField(field)));
         elements.dynamicFields.appendChild(fragment);
-        const key = 'services.' + service.id + '.description';
-        bind(elements.serviceDescription, has(key) ? message(key) : service.description);
         bind(elements.estimatedCost, () => money(service.estimated_cost));
     }
 
@@ -94,15 +114,46 @@
         renderService();
     }
 
-    async function loadBalance() {
-        bind(elements.balanceValue, message('common.loading'));
+    function renderBalance(status) {
+        const balance = state.balance;
+        const detail = balance && (status || (!balance.active && message('lookup.inactive')));
+        bind(elements.balanceValue, balance ? () => money(balance.balance) : status);
+        bind(elements.balanceStatus, detail || '');
+        elements.balanceStatus.hidden = !detail;
+        bind(elements.balanceCheckedAt, balance ? message('lookup.balanceCheckedAt', {
+            date: () => formatDate(balance.checked_at, { dateStyle: 'short', timeStyle: 'short' }),
+        }) : '');
+        elements.balanceCheckedAt.hidden = !balance;
+    }
+
+    async function refreshBalance() {
+        elements.refreshBalance.disabled = true;
+        renderBalance(message('common.loading'));
         try {
-            const data = await window.ToolSession.request('/api/lookup/balance');
-            bind(elements.balanceValue, data.active ? () => money(data.balance) : message('lookup.inactive'));
+            state.balance = await window.ToolSession.request('/api/lookup/balance', { allowUnauthorized: true });
+            renderBalance();
         } catch (error) {
-            bind(elements.balanceValue, message('lookup.unavailable'));
-            toast(message('lookup.balanceError'), describe(error), true);
+            const temporary = error instanceof TypeError || error.status === 429
+                || ['UPSTREAM_NETWORK', 'UPSTREAM_TIMEOUT', 'UPSTREAM_BALANCE_UNAVAILABLE'].includes(error.code)
+                || /^UPSTREAM_5\d{2}$/.test(error.code ?? '');
+            if (!temporary) state.balance = null;
+            const failure = message('lookup.balanceError');
+            renderBalance(state.balance ? message('lookup.balanceStale') : failure);
+            if (error.status === 401 || error.status === 403) {
+                elements.balancePanel.hidden = true;
+                if (error.status === 401) window.location.replace('/login');
+                return;
+            }
+            toast(failure, describe(error), true);
+        } finally {
+            elements.refreshBalance.disabled = false;
         }
+    }
+
+    function loadBalance() {
+        if (window.ToolSession.user?.role !== 'admin' || elements.balancePanel.hidden) return;
+        state.balanceRequest ??= refreshBalance().finally(() => { state.balanceRequest = null; });
+        return state.balanceRequest;
     }
 
     function showTaskBase(task) {
@@ -146,8 +197,10 @@
             bind(elements.taskMessage, task.error ? message('lookup.failedMessage') : task.status === 'processing' ? message('lookup.checking') : '');
             if (terminalStatuses.has(task.status)) {
                 stopPolling();
-                await loadHistory();
-                await loadBalance();
+                const historyRefresh = loadHistory();
+                // An in-flight balance request may have started before the task finished.
+                await state.balanceRequest;
+                await Promise.all([historyRefresh, loadBalance()]);
                 return;
             }
         } catch (error) {
@@ -285,11 +338,11 @@
 
     async function initialize() {
         await window.ToolSession.ready;
-        await Promise.all([loadServices(), loadBalance()]);
-        await loadHistory();
+        await Promise.all([loadServices().then(loadHistory), loadBalance()]);
     }
 
     elements.serviceSelect.addEventListener('change', renderService);
+    document.addEventListener('tool-language-change', renderServiceDescription);
     elements.lookupForm.addEventListener('submit', createLookup);
     elements.cancelTask.addEventListener('click', cancelCurrent);
     setBadge(elements.taskStatus, 'lookup', 'idle');

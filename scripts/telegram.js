@@ -6,7 +6,22 @@ const { openDatabase } = require('../src/database');
 const { createSslookupClient } = require('../src/sslookup-client');
 const { createBot } = require('../src/telegram/bot');
 const { createPaymentClients, createTelegramClient } = require('../src/telegram/clients');
+const { createDepositEmailJob, createDepositEmailSender, depositEmailErrorCode, readDepositEmailConfig } = require('../src/telegram/deposit-email');
 const { createWorker, runTelegram } = require('../src/telegram/worker');
+
+function configureDepositEmailJob(repository, signal) {
+    const config = readDepositEmailConfig();
+    if (!config.enabled) return;
+    try {
+        const sender = createDepositEmailSender(config);
+        return createDepositEmailJob({
+            repository, sender, signal,
+            onError: (code, depositId) => console.warn('Thông báo email nạp USDT:', code, depositId),
+        });
+    } catch (error) {
+        console.warn('Email nạp USDT tạm tắt:', depositEmailErrorCode(error));
+    }
+}
 
 async function main() {
     const config = loadConfig();
@@ -36,9 +51,10 @@ async function main() {
             const bot = createBot({ telegram, repository, chainFor, allowCustomer: (id) => allowPublic || allowedIds.has(id) });
             const onError = (scope) => console.warn('Bot Telegram gặp lỗi tạm thời:', scope);
             const worker = createWorker({ repository, chainFor, telegram, lookup: createSslookupClient(config), onError });
+            const depositEmailJob = configureDepositEmailJob(repository, controller.signal);
             console.log('Worker Telegram đã khởi động.');
             if (!etherscanKey) console.warn('Thiếu ETHERSCAN_API_KEY. Chức năng đối soát blockchain đang tắt.');
-            await runTelegram({ bot, repository, telegram, worker, onError, signal: controller.signal, scanEnabled: Boolean(etherscanKey) });
+            await runTelegram({ bot, repository, telegram, worker, onError, signal: controller.signal, scanEnabled: Boolean(etherscanKey), depositEmailJob });
         } finally {
             clearInterval(heartbeat);
         }

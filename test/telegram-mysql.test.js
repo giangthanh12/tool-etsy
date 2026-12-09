@@ -12,6 +12,64 @@ const { getNetwork } = require('../src/telegram/networks');
 
 const socketPath = process.env.TELEGRAM_TEST_MYSQL_SOCKET;
 
+test('MySQL: deposit emails select only new automatic credits and persist retry and delivery state', {
+    skip: !socketPath,
+}, async (context) => {
+    const config = loadConfig({ environment: 'test', mysqlUser: 'root', mysqlPassword: '', mysqlDatabase: 'tool_etsy_telegram_test' });
+    config.mysql.socketPath = socketPath;
+    const database = await openDatabase(config);
+    context.after(() => database.close());
+    const clock = await mysql.createConnection(config.mysql);
+    context.after(() => clock.end());
+    const repo = database.telegram;
+    const recipient = '0x' + randomBytes(20).toString('hex');
+    const customer = randomInt(2000000000, 3000000000);
+    const admin = await database.createUser({ username: 'mail-test-' + randomBytes(5).toString('hex'), passwordHash: 'fixture', role: 'admin' });
+    await repo.updateSettings({ networks: [{ chainId: 56, enabled: true, recipient }], prices: {} });
+    await repo.customer(customer, customer);
+
+    async function deposit(base, automatic) {
+        const order = await repo.createDeposit(customer, 56, base, 100);
+        const transfer = {
+            chain_id: 56, tx_hash: '0x' + randomBytes(32).toString('hex'), log_index: 1,
+            recipient, token_contract: getNetwork(56).tokenContract, units: order.expected_units,
+            block_number: 100, block_time: nowSeconds(),
+        };
+        await repo.recordTransfer(transfer, automatic);
+        return { order, transfer };
+    }
+
+    const old = await deposit(10, true);
+    const startAt = await repo.startDepositEmails();
+    await clock.execute('UPDATE tg_deposits SET paid_at = ? WHERE id = ?', [startAt - 1, old.order.id]);
+    const paid = await deposit(11, true);
+    await repo.recordTransfer(paid.transfer);
+    await repo.markNotified(paid.order.id);
+    const manual = await deposit(12, false);
+    await repo.reconcile(manual.order.id, 56, manual.transfer.tx_hash, 1, admin.id);
+    const uncredited = await deposit(13, false);
+    await clock.execute('UPDATE tg_deposits SET paid_at = ? WHERE id IN (?, ?)', [startAt, paid.order.id, manual.order.id]);
+    const fixtureIds = new Set([old.order.id, paid.order.id, manual.order.id, uncredited.order.id]);
+    const pending = async (repository) => (await repository.pendingDepositEmails(startAt)).filter((row) => fixtureIds.has(row.id));
+    assert.deepEqual((await pending(repo)).map(({ id, attempts }) => [id, attempts]), [[paid.order.id, 0]]);
+
+    const claims = await Promise.all([repo.claimDepositEmail(paid.order.id, 0, 60), repo.claimDepositEmail(paid.order.id, 0, 60)]);
+    assert.deepEqual(claims.sort(), [false, true]);
+    assert.deepEqual(await pending(repo), []);
+
+    const restarted = await openDatabase(config);
+    context.after(() => restarted.close());
+    assert.equal(await restarted.telegram.startDepositEmails(), startAt);
+    assert.deepEqual(await pending(restarted.telegram), []);
+    await clock.execute('UPDATE tg_deposit_emails SET next_attempt_at = 0 WHERE deposit_id = ?', [paid.order.id]);
+    assert.deepEqual((await pending(restarted.telegram)).map(({ id, attempts }) => [id, attempts]), [[paid.order.id, 1]]);
+    assert.equal(await restarted.telegram.claimDepositEmail(paid.order.id, 1, 300), true);
+    await restarted.telegram.markDepositEmailSent(paid.order.id);
+    assert.deepEqual(await pending(repo), []);
+    const [ledger] = await clock.execute('SELECT event_key FROM tg_ledger WHERE event_key = ?', ['deposit:' + paid.order.id]);
+    assert.equal(ledger.length, 1);
+});
+
 test('MySQL: independent settlement by chain, wallet snapshots, expiry, and lookup holds', {
     skip: !socketPath,
 }, async (context) => {

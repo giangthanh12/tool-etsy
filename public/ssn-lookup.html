@@ -50,7 +50,17 @@
             <header class="topbar">
                 <button class="ui-button ui-icon-button menu-button" id="menuButton" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Mở menu" data-l10n-aria-label="app.menu" title="Mở menu" data-l10n-title="app.menu"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#menu"></use></svg></button>
                 <div class="breadcrumb">Tool Etsy</div>
-                <div class="balance-pill"><span data-l10n="lookup.balance">Số dư API</span><strong id="balanceValue" data-l10n="common.loading">Đang tải...</strong><button class="ui-button ui-icon-button" id="refreshBalance" type="button" aria-label="Làm mới số dư" data-l10n-aria-label="lookup.refreshBalance" title="Làm mới số dư" data-l10n-title="lookup.refreshBalance"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#refresh-cw"></use></svg></button></div>
+                <div class="balance-pill" id="lookupBalance" data-admin-only hidden>
+                    <div class="balance-copy">
+                        <span data-l10n="lookup.balance">Số dư API ssLOOKUP</span>
+                        <div role="status">
+                            <strong id="balanceValue" data-l10n="common.loading">Đang tải...</strong>
+                            <small id="balanceStatus" hidden></small>
+                            <small id="balanceCheckedAt" hidden></small>
+                        </div>
+                    </div>
+                    <button class="ui-button ui-icon-button" id="refreshBalance" type="button" aria-label="Làm mới số dư" data-l10n-aria-label="lookup.refreshBalance" title="Làm mới số dư" data-l10n-title="lookup.refreshBalance"><svg class="ui-icon" aria-hidden="true"><use href="/assets/icons.svg#refresh-cw"></use></svg></button>
+                </div>
                 <div class="language-slot" data-language-slot></div>
             </header>
 
@@ -62,7 +72,7 @@
                         <div class="card-heading"><div><h2 id="lookupFormTitle" data-l10n="lookup.select">Chọn cổng tra cứu</h2></div></div>
                         <form id="lookupForm" autocomplete="off" novalidate>
                             <label class="field-label" for="serviceSelect" data-l10n="common.service">Dịch vụ</label>
-                            <select id="serviceSelect" name="service" required><option value="" data-l10n="lookup.loadingServices">Đang tải dịch vụ...</option></select>
+                            <select id="serviceSelect" name="service" aria-describedby="serviceDescription" required><option value="" data-l10n="lookup.loadingServices">Đang tải dịch vụ...</option></select>
                             <p class="service-description" id="serviceDescription"></p>
                             <div class="dynamic-fields" id="dynamicFields"></div>
                             <div class="metadata-separator"><span data-l10n="lookup.controls">Thông tin kiểm soát</span></div>

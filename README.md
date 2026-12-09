@@ -140,7 +140,8 @@ MySQL không mở port ra host và dữ liệu nằm trong volume `mysql-data`. 
 ## API nội bộ
 
 - Auth: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
-- Catalog: `GET /api/lookup/services`, `GET /api/lookup/balance`
+- Catalog: `GET /api/lookup/services`
+- Số dư API ssLOOKUP: `GET /api/lookup/balance` (chỉ admin), trả `balance` dạng chuỗi thập phân, `active` và `checked_at` theo UTC. Nguồn số dư là tài khoản ssLOOKUP của `SSLOOKUP_API_KEY`, độc lập với ví USDT của khách hàng.
 - Lookup: `GET/POST /api/lookups`, `GET /api/lookups/:id`, `POST /api/lookups/:id/cancel`
 - Admin: `GET/POST /api/admin/users`, `PATCH /api/admin/users/:id`, `GET /api/admin/audit`
 
@@ -181,6 +182,28 @@ Chạy worker bằng:
 
 Chỉ chạy một worker cho mỗi bot và database. Worker sử dụng getUpdates nên bot không được có webhook đang bật. Menu khách, QR, số dư và kết quả đều hiển thị trong chat riêng Telegram.
 Khách có thể gõ /id trong chat riêng để lấy Telegram User ID và gửi cho quản trị viên cấp quyền.
+
+### Báo đơn nạp thành công qua Gmail
+
+Worker có thể gửi email về một địa chỉ quản trị khi giao dịch USDT qua Telegram đã được hệ thống xác nhận và tự động ghi có. Email gồm số tiền thực nhận, mạng, mã đơn, TxID và giờ ghi có tại Việt Nam. Tính năng dành cho đơn tự động ghi có kể từ mốc bật lần đầu. Tắt tạm thời sẽ dừng gửi, và khi bật lại worker xử lý tiếp các đơn đủ điều kiện đang chờ.
+
+1. Bật [Xác minh 2 bước](https://support.google.com/accounts/answer/185839) trên tài khoản Gmail gửi thư. Tạo [Mật khẩu ứng dụng](https://myaccount.google.com/apppasswords) tên `Tool Etsy SMTP`. Nếu tùy chọn này không có sẵn, xem [điều kiện của Google](https://support.google.com/accounts/answer/185833).
+2. Thêm cấu hình sau vào `.env` khi chạy trực tiếp hoặc `.env.docker` khi chạy Compose. Điền địa chỉ Gmail đầy đủ và dán App Password 16 ký tự vào file riêng trên máy chủ. Giữ file cấu hình thật ngoài Git.
+
+   ```dotenv
+   DEPOSIT_EMAIL_ENABLED=false
+   DEPOSIT_EMAIL_TO=admin@example.com
+   GMAIL_SMTP_USER=sender@gmail.com
+   GMAIL_SMTP_APP_PASSWORD=
+   ```
+
+3. Cho phép kết nối TCP đi ra `smtp.gmail.com:587`. Worker bắt buộc STARTTLS. Chạy `npm run telegram:email:test` để xác thực SMTP. Để chủ động gửi một thư mẫu, chạy `npm run telegram:email:test -- --send`. Lệnh thử dùng cấu hình Gmail ngay cả khi job đang tắt và hoạt động độc lập với MySQL, Etherscan và Telegram.
+4. Với Docker, build image bằng `docker compose build telegram`, rồi dùng `docker compose run --rm --no-deps telegram npm run telegram:email:test` để thử, thêm `-- --send` khi muốn gửi một thư mẫu. Giữ các tùy chọn `-f` của cấu hình Compose đang dùng.
+5. Khi đã kiểm tra hộp thư, đặt `DEPOSIT_EMAIL_ENABLED=true` và khởi động lại worker. Với Docker, dùng `docker compose up -d --build telegram`. Kiểm tra log của worker và đối chiếu email đầu tiên với trang Giao dịch.
+
+Khi SMTP lỗi, worker lưu lịch thử lại sau 1, 5, 15 rồi tối đa 60 phút giữa các lần. Thư chỉ được đánh dấu đã gửi khi SMTP chấp nhận địa chỉ nhận. Nếu tiến trình gián đoạn giữa lúc Gmail chấp nhận thư và lúc MySQL lưu trạng thái, lần thử lại có thể tạo thư trùng với cùng `Message-ID`.
+
+### Menu và sử dụng dịch vụ
 
 Menu chính xuất hiện dưới ô nhập khi khách dùng `/start` hoặc `/menu`. Khi đang nhập yêu cầu, khách có nút **Về menu chính**. Lệnh `/language` mở bộ chọn Tiếng Việt và English ngay cả khi khách đang nhập. Lựa chọn được lưu theo tài khoản Telegram và áp dụng cả cho thông báo gửi sau.
 

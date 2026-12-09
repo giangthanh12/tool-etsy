@@ -3,6 +3,8 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
+const messages = require('../public/i18n-catalog');
+const { SERVICES } = require('../src/services');
 const { CENT, classifyLookup, depositStatus, formatUnits, nowSeconds, parseBatch, parseDepositBase, validateSettings } = require('../src/telegram/domain');
 const { createChainClient, createTelegramClient, TRANSFER_TOPIC } = require('../src/telegram/clients');
 const { getNetwork } = require('../src/telegram/networks');
@@ -141,6 +143,48 @@ test('sends QR and exact amount to the customer chat only', async () => {
     assert.equal(sent.length, 4);
 });
 
+test('lookup prompts emphasize the localized service requirements and retain the input order', async () => {
+    const sent = [];
+    const account = { id: 30, status: 'active', action: null };
+    const prices = Object.fromEntries(Object.keys(SERVICES).map((id) => [id, 125]));
+    const bot = createBot({
+        repository: {
+            customer: async () => account,
+            settings: async () => ({ prices }),
+            setAction: async (_, action) => { account.action = action; },
+        },
+        telegram: { send: async (_, text, options) => sent.push({ text, options }), acknowledge: async () => {} },
+        allowCustomer: () => true,
+    });
+    const clickService = (service) => bot.handleUpdate({ callback_query: {
+        id: 'choose-service', data: 'service:' + service, from: { id: account.id },
+        message: { chat: { id: account.id, type: 'private' } },
+    } });
+
+    for (const [index, language] of ['vi', 'en'].entries()) {
+        account.telegram_language = language;
+        for (const service of Object.values(SERVICES)) {
+            await clickService(service.id);
+            const { text, options } = sent.at(-1);
+            const description = messages[`services.${service.id}.description`][index];
+            const emphasis = [...description.matchAll(/\*\*([^*\n]+)\*\*/g)].map((match) => match[1]);
+            assert.ok(emphasis.length > 0, service.id);
+            for (const phrase of emphasis) assert.ok(text.includes(`<b>${phrase}</b>`), service.id);
+            assert.equal(options.parse_mode, 'HTML');
+            assert.ok(text.includes(`<pre>${service.fields.join('|')}</pre>`), service.id);
+            assert.ok(text.includes(index === 0 ? '<b>1.25 USDT/lượt</b>' : '<b>1.25 USDT per lookup</b>'), service.id);
+            assert.ok(text.includes(index === 0 ? '<b>Mỗi dòng là một lượt, tối đa 20 dòng.</b>' : '<b>One lookup per line, up to 20 lines.</b>'), service.id);
+            assert.equal(text.includes('<b>YYYY-MM-DD</b>'), service.fields.includes('dob'), service.id);
+            assert.equal(text.includes(index === 0 ? 'Dùng dấu |' : 'Separate fields with |'), service.fields.length > 1, service.id);
+            assert.equal(account.action, 'lookup:' + service.id);
+        }
+    }
+    delete prices.ein;
+    await clickService('ein');
+    assert.equal(account.action, null);
+    assert.match(sent.at(-1).text, /<b>This service is not available\.<\/b>/);
+});
+
 test('reply-keyboard navigation and language changes preserve input state without creating orders or batches', async () => {
     const id = '12345678-1111-1111-1111-111111111111';
     const first = { id: 30, telegram_language: 'vi', status: 'active', action: null };
@@ -223,6 +267,8 @@ test('reply-keyboard navigation and language changes preserve input state withou
     const validLine = 'Sample Company|10 Sample St|Austin|TX|73301';
     await message(validLine);
     assert.deepEqual(effects.at(-1).slice(3), ['ein', 1]);
+    assert.equal(latest().options.parse_mode, 'HTML');
+    assert.match(latest().text, /<b>Maximum: 1\.00 USDT<\/b>/);
     assert.match(latest().text, /Only successful results are charged/);
     await click('confirm:' + id);
     await message('⬅️ Về menu chính'); // A button from the previous locale is still understood.
